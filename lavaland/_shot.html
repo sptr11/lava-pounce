@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>shot</title>
+<style>html,body{margin:0;background:#0b0618}#game{display:block;width:960px;height:540px}</style>
+</head><body>
+<canvas id="game" width="960" height="540"></canvas>
+<script>
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x,y,w,h,r) {
+      r = Math.min(r, w/2, h/2);
+      this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r);
+      this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); return this;
+    };
+  }
+</script>
+<script src="lib/pixi.min.js"></script>
+<script src="assets/sprites.js"></script>
+<script src="physics.js"></script>
+<script src="levels.js"></script>
+<script src="renderer-pixi.js"></script>
+<script src="game.js"></script>
+<script>
+  // Debug-only screenshot harness: ?lvl=N&x=PX&t=SECONDS. Not part of the game.
+  var q = new URLSearchParams(location.search);
+  if (q.has('lvl')) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }));
+    var n = +q.get('lvl');
+    var s = window.__lavaland;
+    s.levelIndex = n;
+    var lvl = window.LEVELS.getLevel(n);
+    if (q.has('safe')) { // freeze hazards so the tiger survives long enough to shoot
+      lvl = Object.assign({}, lvl, { spikes: [], eagles: [], fireballs: [], flames: [] });
+    }
+    s.level = lvl;
+    s.crumbles = (lvl.crumbles || []).map(function () { return { state: 'solid', timer: 0 }; });
+    s.t = +(q.get('t') || 0);
+    s.player.x = +(q.get('x') || s.level.spawn.x);
+    s.player.y = s.level.spawn.y;
+    s.player.vy = 0;
+    s.player.grounded = true;
+    s.camX = Math.max(0, Math.min(s.player.x - 380, s.level.width - 960));
+    if (q.has('duck')) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    }
+    if (q.has('run')) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    }
+    if (q.has('jump')) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    }
+    if (q.has('dead')) {
+      s.mode = 'dead';
+      s.modeTimer = +q.get('dead') || 0.4;
+      s.deathCause = 'spike';
+    }
+  }
+</script>
+</body></html>

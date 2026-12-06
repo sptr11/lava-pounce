@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lavaland</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #0b0618;
+    color: #cbd5e1;
+    font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #wrap {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  #game {
+    width: min(96vw, 168vh);
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 30px 80px rgba(255,90,0,0.18);
+    background: #140a2e;
+    touch-action: none;
+  }
+  p { margin: 0; font-size: 13px; letter-spacing: 0.02em; opacity: 0.55; }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="game" width="960" height="540" tabindex="0"></canvas>
+    <p>arrow keys only — ← → move · ↑ jump · ↓ duck</p>
+  </div>
+
+  <script>
+    // Safari &lt;16 has no roundRect; the game leans on it everywhere.
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+      };
+    }
+  </script>
+  <script src="lib/pixi.min.js"></script>
+  <script src="assets/sprites.js"></script>
+  <script src="physics.js"></script>
+  <script src="levels.js"></script>
+  <script src="renderer-pixi.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
