@@ -69,15 +69,31 @@
       g.fill();
     });
 
-    var veilTex = makeCanvasTex(4, VIEW_H, function (g, w, h) {
-      var lg = g.createLinearGradient(0, 0, 0, h);
-      lg.addColorStop(0, 'rgba(78, 56, 124, 0.62)');
-      lg.addColorStop(0.45, 'rgba(116, 52, 86, 0.44)');
-      lg.addColorStop(0.82, 'rgba(138, 56, 36, 0.32)');
-      lg.addColorStop(1, 'rgba(150, 62, 20, 0.26)');
-      g.fillStyle = lg;
-      g.fillRect(0, 0, w, h);
+    // 8 distinct volcanic biome themes — every level shifts the sky, mist,
+    // horizon glow, lightning, and embers so each stage feels like a new place.
+    var BIOMES = [
+      { name: 'Twilight Caldera', bgTint: 0xffffff, top: 'rgba(78, 56, 124, 0.58)', mid: 'rgba(116, 52, 86, 0.42)', bot: 'rgba(150, 62, 20, 0.28)', horiz: 0xff8c1e, bolt: 0xbfd0ff, ember: 0xffdc82 },
+      { name: 'Sulfur Springs',   bgTint: 0x99f0e4, top: 'rgba(22, 88, 96, 0.62)',  mid: 'rgba(34, 118, 108, 0.44)', bot: 'rgba(128, 92, 28, 0.30)', horiz: 0x4de8c2, bolt: 0xa6fff0, ember: 0x9effe0 },
+      { name: 'Amber Ashstorm',   bgTint: 0xffd6a5, top: 'rgba(124, 68, 28, 0.56)', mid: 'rgba(164, 86, 32, 0.42)', bot: 'rgba(190, 96, 24, 0.30)', horiz: 0xffb703, bolt: 0xfff0b3, ember: 0xffe699 },
+      { name: 'Crimson Rift',     bgTint: 0xffb3c6, top: 'rgba(112, 24, 58, 0.58)', mid: 'rgba(148, 30, 64, 0.44)', bot: 'rgba(170, 48, 24, 0.30)', horiz: 0xff4d6d, bolt: 0xffccd5, ember: 0xff9eb5 },
+      { name: 'Sapphire Storm',   bgTint: 0x9ec5ff, top: 'rgba(32, 64, 138, 0.62)', mid: 'rgba(52, 82, 152, 0.46)', bot: 'rgba(130, 66, 48, 0.30)', horiz: 0x64b5f6, bolt: 0xc2e7ff, ember: 0x9ee0ff },
+      { name: 'Amethyst Crater',  bgTint: 0xd8b4ff, top: 'rgba(84, 34, 134, 0.60)', mid: 'rgba(124, 42, 148, 0.44)', bot: 'rgba(154, 56, 56, 0.30)', horiz: 0xc77dff, bolt: 0xe9d5ff, ember: 0xf0c2ff },
+      { name: 'Inferno Summit',   bgTint: 0xffe0b2, top: 'rgba(138, 42, 18, 0.54)', mid: 'rgba(176, 68, 22, 0.40)', bot: 'rgba(204, 108, 20, 0.28)', horiz: 0xff9f1c, bolt: 0xfff7cc, ember: 0xfff0a0 },
+      { name: 'Volcanic Aurora',  bgTint: 0xb8f2c8, top: 'rgba(36, 92, 74, 0.58)',  mid: 'rgba(72, 58, 128, 0.44)', bot: 'rgba(142, 62, 34, 0.30)', horiz: 0x80ed99, bolt: 0xc7ffd8, ember: 0xb8ffd0 }
+    ];
+
+    var biomeVeils = BIOMES.map(function (b) {
+      return makeCanvasTex(4, VIEW_H, function (g, w, h) {
+        var lg = g.createLinearGradient(0, 0, 0, h);
+        lg.addColorStop(0, b.top);
+        lg.addColorStop(0.48, b.mid);
+        lg.addColorStop(1, b.bot);
+        g.fillStyle = lg;
+        g.fillRect(0, 0, w, h);
+      });
     });
+
+    var veilTex = biomeVeils[0];
 
     var horizTex = makeCanvasTex(4, 200, function (g, w, h) {
       var lg = g.createLinearGradient(0, 0, 0, h);
@@ -136,34 +152,44 @@
       g.stroke();
     });
 
-    // Molten fireball + comet tail baked once
-    var fireballTex = makeCanvasTex(64, 96, function (g) {
-      var r = 14;
-      g.translate(32, 32);
-      var tg = g.createLinearGradient(0, 0, 0, r * 3.0);
-      tg.addColorStop(0, 'rgba(255, 190, 50, 0.95)');
-      tg.addColorStop(0.5, 'rgba(255, 85, 0, 0.65)');
+    // High-visibility molten fireball + blazing gold-white comet tail baked once
+    var fireballTex = makeCanvasTex(96, 128, function (g) {
+      var r = 17;
+      g.translate(48, 42);
+      // Wide bright golden-white aura so it stands out unmistakably against red clouds
+      var halo = g.createRadialGradient(0, 0, 4, 0, 0, 40);
+      halo.addColorStop(0, 'rgba(255, 255, 220, 0.88)');
+      halo.addColorStop(0.42, 'rgba(255, 200, 50, 0.55)');
+      halo.addColorStop(1, 'rgba(255, 110, 0, 0)');
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(0, 0, 40, 0, Math.PI * 2);
+      g.fill();
+
+      // Blazing comet tail
+      var tg = g.createLinearGradient(0, 0, 0, r * 3.8);
+      tg.addColorStop(0, 'rgba(255, 252, 200, 0.98)');
+      tg.addColorStop(0.4, 'rgba(255, 175, 25, 0.82)');
+      tg.addColorStop(0.75, 'rgba(255, 75, 0, 0.45)');
       tg.addColorStop(1, 'rgba(255, 40, 0, 0)');
       g.fillStyle = tg;
       g.beginPath();
-      g.moveTo(-r * 0.85, 0);
-      g.quadraticCurveTo(0, r * 3.2, r * 0.85, 0);
+      g.moveTo(-r * 0.95, 0);
+      g.quadraticCurveTo(0, r * 4.1, r * 0.95, 0);
       g.closePath();
       g.fill();
 
-      var halo = g.createRadialGradient(0, 0, 4, 0, 0, 28);
-      halo.addColorStop(0, 'rgba(255, 140, 20, 0.65)');
-      halo.addColorStop(1, 'rgba(255, 80, 0, 0)');
-      g.fillStyle = halo;
+      // Crisp dark volcanic rim + incandescent white-hot core
+      g.fillStyle = '#2b0a00';
       g.beginPath();
-      g.arc(0, 0, 28, 0, Math.PI * 2);
+      g.arc(0, 0, r + 2.2, 0, Math.PI * 2);
       g.fill();
 
       var cg = g.createRadialGradient(-3, -3, 2, 0, 0, r);
       cg.addColorStop(0, '#ffffff');
-      cg.addColorStop(0.35, '#ffe066');
-      cg.addColorStop(0.75, '#ff6d00');
-      cg.addColorStop(1, '#b51700');
+      cg.addColorStop(0.48, '#fff7a8');
+      cg.addColorStop(0.82, '#ffae00');
+      cg.addColorStop(1, '#ff4800');
       g.fillStyle = cg;
       g.beginPath();
       g.arc(0, 0, r, 0, Math.PI * 2);
@@ -394,6 +420,21 @@
 
     // ----------------------------------------- per-level scene graph builder
     var builtLevelRef = null;
+    var currentBiomeIndex = -1;
+    function applyBiome(levelIndex) {
+      var bi = ((levelIndex || 0) % BIOMES.length + BIOMES.length) % BIOMES.length;
+      if (bi === currentBiomeIndex) return;
+      currentBiomeIndex = bi;
+      var b = BIOMES[bi];
+      bgTiling.tint = b.bgTint;
+      veilSprite.texture = biomeVeils[bi];
+      horizSprite.tint = b.horiz;
+      lightningGlow.tint = b.bolt;
+      for (var i = 0; i < bgEmbers.length; i++) {
+        bgEmbers[i].tint = i % 3 === 0 ? b.ember : b.horiz;
+      }
+    }
+    applyBiome(0);
     var levelNodes = {
       hints: [],
       goalMeatPivot: null,
@@ -730,6 +771,7 @@
 
       var bodyPitch = 0;
       var bodyBob = 0;
+      var bodyDropY = 0;
       var tailAng = Math.sin(now * 2.8) * 0.09;
       var backFarAng = 0, backNearAng = 0, frontFarAng = 0, frontNearAng = 0;
 
@@ -742,11 +784,15 @@
         backFarAng = 0.28 + 0.22 * up;
         tailAng = -0.24 - 0.16 * up;
       } else if (duck) {
-        frontNearAng = -0.36 + (running ? -s * 0.26 : 0);
-        frontFarAng = -0.48 + (running ? s * 0.26 : 0);
-        backNearAng = 0.42 + (running ? s * 0.26 : 0);
-        backFarAng = 0.30 + (running ? -s * 0.26 : 0);
-        tailAng = Math.sin(now * 4.5) * 0.12;
+        // Keep the tiger at FULL size (no shrinking!) and bend all 4 legs
+        // underneath while dropping the torso low into a real stalking crouch.
+        bodyDropY = 44; // photo-space pixels (~13.5px lower on screen)
+        bodyPitch = 0.06;
+        frontNearAng = -0.92 + (running ? -s * 0.24 : 0);
+        frontFarAng = -1.16 + (running ? s * 0.24 : 0);
+        backNearAng = 1.02 + (running ? s * 0.24 : 0);
+        backFarAng = 0.86 + (running ? -s * 0.24 : 0);
+        tailAng = -0.22 + Math.sin(now * 4.5) * 0.10;
         bodyBob = running ? Math.abs(c) * 1.4 : 0;
       } else if (running) {
         backNearAng = s * 0.44;
@@ -758,8 +804,7 @@
         bodyPitch = s * 0.045;
       }
 
-      var sc = duck ? 0.245 : 0.31;
-      var duckDrop = duck ? 4 : 0;
+      var sc = 0.31; // always full-size real white tiger!
       var recoil = state.mode === 'dead'
         ? Math.sin(state.modeTimer * 35) * Math.max(0, 1 - state.modeTimer * 1.4) * 4
         : 0;
@@ -767,13 +812,22 @@
       tigerShadow.visible = pl.grounded && state.mode !== 'dead';
       if (tigerShadow.visible) {
         tigerShadow.position.set(pl.x + pl.w / 2, pl.y + pl.h);
-        tigerShadow.width = duck ? 64 : 60;
+        tigerShadow.width = duck ? 74 : 60;
       }
 
-      tigerRig.position.set(pl.x + pl.w / 2 + recoil, pl.y + pl.h - bodyBob + duckDrop);
+      tigerRig.position.set(pl.x + pl.w / 2 + recoil, pl.y + pl.h - bodyBob);
       tigerRig.scale.set(pl.facing * sc, sc);
       tigerRig.rotation = bodyPitch;
       tigerRig.alpha = state.mode === 'dead' ? Math.max(0.22, 1 - state.modeTimer * 0.9) : 1;
+
+      // Move torso, tail, and hip/shoulder joints down together when crouching
+      // so the bent legs stay seamlessly attached to the body with zero gaps.
+      rigParts.body.position.set(0, 64 - 125 + bodyDropY);
+      rigParts.tail.position.set(60 - 140, 22 - 125 + bodyDropY);
+      rigParts.backFar.position.set(72 - 140, 62 - 125 + bodyDropY);
+      rigParts.frontFar.position.set(184 - 140, 68 - 125 + bodyDropY);
+      rigParts.backNear.position.set(94 - 140, 58 - 125 + bodyDropY);
+      rigParts.frontNear.position.set(206 - 140, 62 - 125 + bodyDropY);
 
       rigParts.tail.rotation = tailAng;
       rigParts.backFar.rotation = backFarAng;
@@ -783,6 +837,7 @@
     }
 
     function render(state, now, muted) {
+      applyBiome(state.levelIndex);
       // 1. Background
       bgTiling.tilePosition.x = Math.floor(-(state.camX * 0.14));
       horizSprite.alpha = 0.16 + 0.05 * Math.sin(now * 2.1);
@@ -922,11 +977,12 @@
         var fb = P.fireballCircle(fbn.def, state.t);
         if (fb.warning > 0) {
           fbn.warn.visible = true;
-          fbn.warn.position.set(fb.x, LAVA_Y - 2);
-          var wr = (10 + fb.warning * 14) * 2.5;
+          fbn.warn.position.set(fb.x, LAVA_Y - 6);
+          var wr = (16 + fb.warning * 20) * 3.0;
           fbn.warn.width = wr;
           fbn.warn.height = wr;
-          fbn.warn.alpha = 0.5 + 0.45 * fb.warning;
+          fbn.warn.tint = 0xfff3a0;
+          fbn.warn.alpha = 0.65 + 0.35 * fb.warning;
         } else {
           fbn.warn.visible = false;
         }
